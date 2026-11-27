@@ -12,6 +12,7 @@ from tonia.errors import (
     PolicyBlockError,
     RateLimitError,
     TenantUpstreamBlockedError,
+    ToniaError,
     error_from_http_fallback,
     error_from_structured,
     raise_from_response_body,
@@ -181,6 +182,57 @@ def test_admission_429_lifts_reason_scope_and_retry_after() -> None:
     assert exc.value.scope == "key"
     assert exc.value.retryable is True
     assert exc.value.retry_after_seconds == 47
+
+
+def test_pass_refusal_says_pass() -> None:
+    with pytest.raises(RateLimitError) as exc:
+        raise_from_response_body(
+            {
+                "error": {
+                    "type": "rate_limit_error",
+                    "code": "admission_rate_limited",
+                    "reason": "rpm_per_key",
+                    "scope": "key",
+                    "retryable": True,
+                    "source": "pass",
+                }
+            },
+            status=429,
+            headers={"Retry-After": "2"},
+        )
+    assert exc.value.source == "pass"
+    assert exc.value.upstream_status is None
+
+
+def test_lab_refusal_says_upstream_with_the_lab_status() -> None:
+    with pytest.raises(ToniaError) as exc:
+        raise_from_response_body(
+            {
+                "error": {
+                    "message": "Rate limit reached",
+                    "type": "requests",
+                    "code": "rate_limit_exceeded",
+                    "source": "upstream",
+                    "upstream_status": 429,
+                }
+            },
+            status=429,
+            headers={"Retry-After": "7"},
+        )
+    assert exc.value.source == "upstream"
+    assert exc.value.upstream_status == 429
+    assert exc.value.status == 429
+    assert exc.value.retry_after_seconds == 7
+
+
+def test_body_without_source_leaves_it_unset() -> None:
+    with pytest.raises(EntitlementError) as exc:
+        raise_from_response_body(
+            {"error": {"type": "entitlement_error", "code": "member_budget_exhausted"}},
+            status=402,
+        )
+    assert exc.value.source is None
+    assert exc.value.upstream_status is None
 
 
 def test_quota_429_is_entitlement_not_rate_limit() -> None:

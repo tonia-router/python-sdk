@@ -53,11 +53,18 @@ class ToniaError(Exception):
         status: int | None = None,
         body: Any = None,
         headers: Mapping[str, str] | None = None,
+        source: str | None = None,
+        upstream_status: int | None = None,
     ) -> None:
         super().__init__(message)
         self.type = type
         self.code = code
         self.retryable = retryable
+        # Who refused: "pass" (Pass itself) or "upstream" (the lab). None
+        # when the body carried no `error.source`.
+        self.source = source
+        # The lab's HTTP status when `source` is "upstream".
+        self.upstream_status = upstream_status
         self.status = status
         self.body = body
         self.headers = dict(headers or {})
@@ -169,12 +176,20 @@ def error_from_structured(
     headers: Mapping[str, str] | None = None,
 ) -> ToniaError:
     message = str(err.get("message") or err.get("code") or err.get("type") or "tonia API error")
+    source = err.get("source")
+    upstream_status = err.get("upstream_status")
     base = {
         "code": err.get("code"),
         "retryable": err.get("retryable"),
         "status": status,
         "body": body,
         "headers": headers,
+        "source": source if isinstance(source, str) else None,
+        "upstream_status": (
+            upstream_status
+            if isinstance(upstream_status, int) and not isinstance(upstream_status, bool)
+            else None
+        ),
     }
     error_type = str(err.get("type") or "unknown")
     if error_type == "authentication_error":
