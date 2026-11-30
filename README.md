@@ -14,7 +14,7 @@ redistribute this software.
 ```bash
 pip install tonia
 # until PyPI is live:
-# pip install https://github.com/tonia-router/python-sdk/releases/download/v0.4.5/tonia-0.4.5-py3-none-any.whl
+# pip install https://github.com/tonia-router/python-sdk/releases/download/v0.4.6/tonia-0.4.6-py3-none-any.whl
 # from a local checkout: pip install -e ../python-sdk
 ```
 
@@ -228,6 +228,10 @@ application before encoding it. Gemini Interactions **edit** parts use
 
 The SDK does not auto-retry. Use `error.retryable` and
 `error.retry_after_seconds` (from `Retry-After`).
+
+`error.source` says who refused: `pass` for Pass itself, `upstream` for the
+lab, with the lab's HTTP status in `error.upstream_status`. It is `None`
+when the response did not say.
 
 Admission 429 is `RateLimitError` (`type: rate_limit_error`,
 `code: admission_rate_limited`). Pass refuses the call immediately — it

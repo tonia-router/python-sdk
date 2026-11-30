@@ -44,6 +44,9 @@ jobs:
           Realtime opens native with transcripts by default. Cascaded mode
           and text turns are not offered.
 
+          Errors say who refused: \`error.source\` is \`pass\` or
+          \`upstream\`, with the lab's status in \`error.upstream_status\`.
+
           Install until PyPI: \`pip install https://github.com/tonia-router/python-sdk/releases/download/${TAG}/tonia-${TAG#v}-py3-none-any.whl\`
 
           Requires Python 3.11+. Apache 2.0, copyright 2026 tonia inc.
